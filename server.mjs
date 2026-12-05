@@ -16,7 +16,7 @@ function parseRows(html) {
     const cells = $(tr).find("td").map((__, td) => $(td).text().replace(/\s+/g," ").trim()).get();
     if (cells.length < 3) return;
     const all = cells.join(" ");
-    const dateMatch = all.match(/\b\d{1,2}\.\d{2}\.\b/);
+    const dateMatch = all.match(/\b\d{1,2}\.\d{2}\./);
     const nums = [...all.matchAll(/(?:^|\s)(\d[.,]\d{3})(?=\s|$)/g)].map(m=>Number(m[1].replace(",",".")));
     const name = cells.find(c=>/ABC|Neste|St1|Shell|SEO|Teboil|M[, ]?arket|K-Market|Motonet|Tokmanni/i.test(c));
     if (!name || nums.length < 2 || /keskihinnat|halvin|kallein/i.test(name)) return;
