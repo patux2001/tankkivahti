@@ -94,33 +94,31 @@ async function getPoltto(map){
   const line=clean(cells.join(" "));
   if(!line)return;
   const headingText=clean(row.find("th,td").first().text());
-  const found=cityNames.find(n=>{
-   const escaped=n.replace(/[.*+?^\${}()|[\]\\]/g,"\\$&");
-   return new RegExp("^"+escaped+"$", "i").test(headingText) ||
-          new RegExp("^"+escaped+"\\s*$","i").test(line);
-  });
+  const found=cityNames.find(n=>headingText.toLocaleLowerCase("fi")===n.toLocaleLowerCase("fi")||line.toLocaleLowerCase("fi")===n.toLocaleLowerCase("fi"));
   if(found){city=found;return;}
   if(/ei voimassa olevia hintatietoja/i.test(line))return;
   const d=line.match(/(\d{1,2}\.\d{2}\.)/);
   const nums=[...line.matchAll(/(?:^|\s)(\d[.,]\d{3})(?=\s|$)/g)].map(m=>price(m[1]));
   if(!city||!d||nums.length<3)return;
-  const c=coords(city);if(!c)return;
   const name=line.replace(d[0],"").replace(/(?:^|\s)\d[.,]\d{3}(?=\s|$)/g," ").replace(/\s+/g," ").trim();
   if(!name)return;
+  const stationCity=inferCity(name,line,city);
+  const c=coords(stationCity);if(!c)return;
   const dt=fiDate(d[0]);
-  mergeStation(map,{name,city,...c,e10:nums[0],e98:nums[1],diesel:nums[2],t95:dt,t98:dt,tdiesel:dt,source:"Polttoaine.net"});
+  mergeStation(map,{name,city:stationCity,...c,e10:nums[0],e98:nums[1],diesel:nums[2],t95:dt,t98:dt,tdiesel:dt,source:"Polttoaine.net"});
  });
 }
 async function getBensaCity(slug){
  const html=await fetchText("https://www.bensanhinta.fi/bensan-hinta/"+slug+"/"),$=cheerio.load(html);
  const h=$("h1").first().text().match(/Lapua|Seinäjoki|Alavus|Ilmajoki|Kurikka|Kauhava|Kauhajoki|Kuortane|Alajärvi|Lappajärvi|Vimpeli|Evijärvi|Teuva|Ähtäri|Isokyrö|Laihia|Vaasa/i);
- const city=h? h[0] : slug;
- const c=coords(city);if(!c)return [];
+ const city=h?h[0]:slug;
  const out=[];
  $("tr").each((_,tr)=>{
   const cells=$(tr).find("td").map((__,td)=>clean($(td).text())).get();
   if(cells.length<4)return;
-  let name=cells[0];if(!name||/asema/i.test(name))return;\n  const stationCity=inferCity(name,clean($(tr).text()),city);\n  const c=coords(stationCity);if(!c)return;
+  const name=cells[0];if(!name||/asema/i.test(name))return;
+  const stationCity=inferCity(name,clean($(tr).text()),city);
+  const c=coords(stationCity);if(!c)return;
   const vals=cells.slice(1).map(price);
   const full=clean($(tr).text());
   const rel=full.match(/(\d+\s*(?:minuuttia|min|tuntia|h|päivää|pv|viikkoa)\s*sitten|eilen|tänään)/i);
