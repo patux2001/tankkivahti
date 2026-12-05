@@ -42,7 +42,7 @@ const server=http.createServer(async(req,res)=>{
   }
   if(url.pathname==="/api/health"){res.writeHead(200,{"Content-Type":"application/json"});res.end(JSON.stringify({ok:true,app:"TankkiVahti"}));return;}
   const requested=url.pathname==="/" ? "/index.html" : url.pathname;
-  const file=path.join(__dirname,"public",path.normalize(requested).replace(/^([.][.]\\/)+/,""));
+  const file=path.join(__dirname,"public",path.normalize(requested).replace(/^(?:\.\.\/)+/,""));
   try{const body=await readFile(file);res.writeHead(200,{"Content-Type":MIME[path.extname(file)]||"application/octet-stream"});res.end(body);}
   catch{res.writeHead(404,{"Content-Type":"text/plain; charset=utf-8"});res.end("Not found");}
 });
