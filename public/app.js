@@ -30,26 +30,30 @@ function distanceKm(s){
   return 6371*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
 }
 function render(){
-  const withPrice=state.stations.filter(s=>Number.isFinite(priceOf(s)));
+  const localStations=state.stations.map(s=>({...s,distance:distanceKm(s)})).filter(s=>!state.position||s.distance<=50).sort((a,b)=>(a.distance??Infinity)-(b.distance??Infinity));
+  const withPrice=localStations.filter(s=>Number.isFinite(priceOf(s)));
   const allNearby=withPrice.map(s=>({...s,distance:distanceKm(s)})).sort((a,b)=>{
     if(state.position)return a.distance-b.distance;
     return (a.city||"").localeCompare(b.city||"","fi");
   });
-  const nearby=state.position?allNearby.filter(s=>s.distance<=50):allNearby;
+  const nearby=allNearby;
   const eligible=nearby.filter(s=>ageDays(reportTime(s))<=5);
   const fresh=eligible.filter(s=>ageDays(reportTime(s))<=2).sort((a,b)=>priceOf(a)-priceOf(b));
   const aging=eligible.filter(s=>ageDays(reportTime(s))>=3).sort((a,b)=>ageDays(reportTime(a))-ageDays(reportTime(b))||priceOf(a)-priceOf(b));
   const best=fresh[0]||null;
+  const localFallback=nearby.length===0?localStations:localStations;
   $("bestPrice").innerHTML=best?`${fmt(priceOf(best))}<small> €/l</small>`:"–<small> €/l</small>";
-  $("bestStation").textContent=best?`${best.name} · ${best.city}`:(aging.length?"Ei tuoreita hintoja – tarkista asemalta":"Hintaa ei saatavilla");
-  $("bestDate").textContent=best?ageText(reportTime(best)):(aging.length?"Listassa vain vanhempia hintoja":"Ei tuoreita hintatietoja");
+  $("bestStation").textContent=best?`${best.name} · ${best.city}`:(aging.length?"Ei tuoreita hintoja – tarkista asemalta":(localStations.length?"Lähialueen asemille ei ole ilmoitettu tämän polttoaineen hintaa":"Ei asemia 50 km säteellä"));
+  $("bestDate").textContent=best?ageText(reportTime(best)):(aging.length?"Listassa vain vanhempia hintoja":(localStations.length?"Näytetään lähiasemat ilman hintaa":"Ei asemia valitulla säteellä"));
   let sorted=[...fresh,...aging];
+  if(!sorted.length)sorted=localStations;
   if($("sortSelect").value==="name")sorted.sort((a,b)=>a.name.localeCompare(b.name,"fi"));
   const shown=sorted.slice(0,40);
   $("stationList").innerHTML=shown.length?shown.map((s,i)=>{
     const days=ageDays(reportTime(s)),old=days>=3,q=encodeURIComponent(s.name+" "+s.city);
     const dist=Number.isFinite(s.distance)?` · ${s.distance.toFixed(1).replace(".",",")} km`:"";
-    return `<article class="station-card"><div><div class="station-name">${esc(s.name)}</div><div class="station-meta">${esc(s.city)}${dist}</div></div><div class="station-price">${fmt(priceOf(s))}<small> €/l</small></div><div class="station-actions"><span class="station-age ${old?"stale":""}">${ageText(reportTime(s))}${old?" · Tarkista hinta":""}</span><a class="map-link" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Avaa kartta ↗</a></div></article>`;
+    const p=priceOf(s); const shownPrice=Number.isFinite(p)?`${fmt(p)}<small> €/l</small>`:`<small>Ei ${labels[state.fuel]}-hintaa</small>`;
+    return `<article class="station-card"><div><div class="station-name">${esc(s.name)}</div><div class="station-meta">${esc(s.city)}${dist}</div></div><div class="station-price">${shownPrice}</div><div class="station-actions"><span class="station-age ${old?"stale":""}">${p?ageText(reportTime(s)):"Hintaa ei ilmoitettu"}${old?" · Tarkista hinta":""}</span><a class="map-link" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Avaa kartta ↗</a></div></article>`;
   }).join(""):`<div class="error-card">${state.position?"Yhtään ilmoitettua hintaa ei löytynyt 50 km säteeltä sijainnistasi tälle polttoaineelle. Kokeile toista polttoainetta tai tarkista myöhemmin.":"Ei löytynyt asemia, joilla olisi ilmoitettuja hintoja tälle polttoaineelle."}</div>`;
   const prices=fresh.map(priceOf),diff=prices.length>1?(Math.max(...prices)-Math.min(...prices))*Number($("litres").value):0;
   $("savings").textContent=prices.length>1?diff.toFixed(2).replace(".",",")+" €":"Ei riittävästi tuoreita hintoja";
