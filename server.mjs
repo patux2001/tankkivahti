@@ -25,7 +25,13 @@ function price(v){
  const n=Number(String(v).replace(",",".").replace(/[^\d.]/g,""));
  return Number.isFinite(n)&&n>=1&&n<=3.5?n:null;
 }
-function parseTime(v){\n if(v==null||v==="")return null;\n if(typeof v==="number"||/^\\d{10,13}$/.test(String(v))){let n=Number(v);if(n<1e12)n*=1000;const d=new Date(n);return Number.isNaN(d.getTime())?null:d.toISOString();}\n const raw=String(v).trim();const iso=new Date(raw);if(!Number.isNaN(iso.getTime())&&/[T:-]/.test(raw))return iso.toISOString();\n return fiDate(raw);\n}\nfunction fiDate(v){
+function parseTime(v){
+ if(v==null||v==="")return null;
+ if(typeof v==="number"||/^\\d{10,13}$/.test(String(v))){let n=Number(v);if(n<1e12)n*=1000;const d=new Date(n);return Number.isNaN(d.getTime())?null:d.toISOString();}
+ const raw=String(v).trim();const iso=new Date(raw);if(!Number.isNaN(iso.getTime())&&/[T:-]/.test(raw))return iso.toISOString();
+ return fiDate(raw);
+}
+function fiDate(v){
  const m=String(v||"").match(/(\d{1,2})\.(\d{1,2})\.(?:(\d{4})|)/);
  if(!m)return null;
  const now=new Date(),y=m[3]?Number(m[3]):(Number(m[2])>now.getMonth()+1?now.getFullYear()-1:now.getFullYear());
