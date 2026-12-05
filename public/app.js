@@ -51,9 +51,9 @@ function render(){
   const shown=sorted.slice(0,40);
   $("stationList").innerHTML=shown.length?shown.map((s,i)=>{
     const days=ageDays(reportTime(s)),old=days>=3,q=encodeURIComponent(s.name+" "+s.city);
-    const dist=Number.isFinite(s.distance)?` · ${s.distance.toFixed(1).replace(".",",")} km`:"";
+    const dist=Number.isFinite(s.distance)?` · noin ${s.distance.toFixed(1).replace(".",",")} km`:"";
     const p=priceOf(s); const shownPrice=Number.isFinite(p)?`${fmt(p)}<small> €/l</small>`:`<small>Ei ${labels[state.fuel]}-hintaa</small>`;
-    return `<article class="station-card"><div><div class="station-name">${esc(s.name)}</div><div class="station-meta">${esc(s.city)}${dist}</div></div><div class="station-price">${shownPrice}</div><div class="station-actions"><span class="station-age ${old?"stale":""}">${p?ageText(reportTime(s)):"Hintaa ei ilmoitettu"}${old?" · Tarkista hinta":""}</span><a class="map-link" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Avaa kartta ↗</a></div></article>`;
+    return `<article class="station-card"><div><div class="station-name">${esc(s.name)}</div><div class="station-meta">${esc(s.city)}${dist}</div></div><div class="station-price">${shownPrice}</div><div class="station-actions"><span class="station-age ${old?"stale":""}">${p?ageText(reportTime(s)):"Hintaa ei ilmoitettu"} · Lähde: ${esc((s.sources||[s.source||"Tuntematon"]).join(", "))}${old?" · Tarkista hinta":""}</span><a class="map-link" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Avaa kartta ↗</a></div></article>`;
   }).join(""):`<div class="error-card">${state.position?"Yhtään ilmoitettua hintaa ei löytynyt 50 km säteeltä sijainnistasi tälle polttoaineelle. Kokeile toista polttoainetta tai tarkista myöhemmin.":"Ei löytynyt asemia, joilla olisi ilmoitettuja hintoja tälle polttoaineelle."}</div>`;
   const prices=fresh.map(priceOf),diff=prices.length>1?(Math.max(...prices)-Math.min(...prices))*Number($("litres").value):0;
   $("savings").textContent=prices.length>1?diff.toFixed(2).replace(".",",")+" €":"Ei riittävästi tuoreita hintoja";
@@ -64,7 +64,7 @@ async function loadPrices(){
     const r=await fetch("/api/prices",{cache:"no-store"}),data=await r.json();
     if(!r.ok)throw new Error(data.detail||data.error);
     state.stations=data.stations||[];
-    $("updatedAt").textContent=`${state.stations.length} asemaa · Päivitetty ${new Date(data.fetchedAt).toLocaleTimeString("fi-FI",{hour:"2-digit",minute:"2-digit"})}`;
+    $("updatedAt").textContent=`${state.stations.length} asemaa · Litrahinta ${data.sourceCounts?.litrahinta||0}, Polttoaine.net ${data.sourceCounts?.polttoaineNet||0}, Bensanhinta.fi ${data.sourceCounts?.bensanhinta||0} · ${new Date(data.fetchedAt).toLocaleTimeString("fi-FI",{hour:"2-digit",minute:"2-digit"})}`;
     render();
   }catch(e){
     $("stationList").innerHTML=`<div class="error-card">Hintojen haku ei onnistunut: ${esc(e.message)}<br><a href="https://litrahinta.net" target="_blank" rel="noopener">Avaa Litrahinta ↗</a></div>`;
