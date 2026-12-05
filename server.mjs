@@ -11,8 +11,12 @@ let cache = { at:0, data:null };
 
 function price(value) {
   if (value === null || value === undefined || value === "") return null;
-  const n = Number(String(value).replace(",", "."));
-  return Number.isFinite(n) && n > 0 && n < 10 ? n : null;
+  const raw = String(value).trim().replace(",", ".");
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  // API voi palauttaa hinnan euroina (1.983) tai tuhannesosina (1983).
+  const normalized = n > 10 && n <= 3500 ? n / 1000 : n;
+  return normalized >= 1 && normalized <= 3.5 ? normalized : null;
 }
 function reportedAt(value) {
   if (value === null || value === undefined || value === "") return null;
