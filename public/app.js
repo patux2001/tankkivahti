@@ -31,10 +31,11 @@ function distanceKm(s){
 }
 function render(){
   const withPrice=state.stations.filter(s=>Number.isFinite(priceOf(s)));
-  const nearby=withPrice.map(s=>({...s,distance:distanceKm(s)})).sort((a,b)=>{
+  const allNearby=withPrice.map(s=>({...s,distance:distanceKm(s)})).sort((a,b)=>{
     if(state.position)return a.distance-b.distance;
     return (a.city||"").localeCompare(b.city||"","fi");
   });
+  const nearby=state.position?allNearby.filter(s=>s.distance<=50):allNearby;
   const eligible=nearby.filter(s=>ageDays(reportTime(s))<=5);
   const fresh=eligible.filter(s=>ageDays(reportTime(s))<=2).sort((a,b)=>priceOf(a)-priceOf(b));
   const aging=eligible.filter(s=>ageDays(reportTime(s))>=3).sort((a,b)=>ageDays(reportTime(a))-ageDays(reportTime(b))||priceOf(a)-priceOf(b));
@@ -49,7 +50,7 @@ function render(){
     const days=ageDays(reportTime(s)),old=days>=3,q=encodeURIComponent(s.name+" "+s.city);
     const dist=Number.isFinite(s.distance)?` · ${s.distance.toFixed(1).replace(".",",")} km`:"";
     return `<article class="station-card"><div><div class="station-name">${esc(s.name)}</div><div class="station-meta">${esc(s.city)}${dist}</div></div><div class="station-price">${fmt(priceOf(s))}<small> €/l</small></div><div class="station-actions"><span class="station-age ${old?"stale":""}">${ageText(reportTime(s))}${old?" · Tarkista hinta":""}</span><a class="map-link" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Avaa kartta ↗</a></div></article>`;
-  }).join(""):'<div class="error-card">Ei löytynyt asemia, joilla olisi ilmoitettuja hintoja tälle polttoaineelle.</div>';
+  }).join(""):`<div class="error-card">${state.position?"Yhtään ilmoitettua hintaa ei löytynyt 50 km säteeltä sijainnistasi tälle polttoaineelle. Kokeile toista polttoainetta tai tarkista myöhemmin.":"Ei löytynyt asemia, joilla olisi ilmoitettuja hintoja tälle polttoaineelle."}</div>`;
   const prices=fresh.map(priceOf),diff=prices.length>1?(Math.max(...prices)-Math.min(...prices))*Number($("litres").value):0;
   $("savings").textContent=prices.length>1?diff.toFixed(2).replace(".",",")+" €":"Ei riittävästi tuoreita hintoja";
 }
@@ -71,7 +72,7 @@ function locate(){
   $("locationStatus").textContent="Haetaan sijaintia…";
   navigator.geolocation.getCurrentPosition(pos=>{
     state.position={lat:pos.coords.latitude,lon:pos.coords.longitude};
-    $("locationStatus").textContent="Lähimmät asemat sijaintisi perusteella";
+    $("locationStatus").textContent="Näytetään hinnalliset asemat 50 km säteellä";
     render();
   },()=>{$("locationStatus").textContent="Sijaintilupaa ei saatu. Näytetään asemat kaupungeittain.";},{enableHighAccuracy:true,timeout:12000,maximumAge:300000});
 }
