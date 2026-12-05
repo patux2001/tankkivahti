@@ -115,7 +115,11 @@ async function getPrices(){
  const map=new Map(),errors=[];
  const tasks=[getLitra(map).catch(e=>errors.push(e.message)),getPoltto(map).catch(e=>errors.push(e.message))];
  const base=await Promise.all(tasks);
- const bensa=await Promise.all(BENSA_CITIES.map(slug=>getBensaCity(slug).catch(e=>{errors.push("Bensanhinta/"+slug+": "+e.message);return []})));
+ const bensa=[];
+ for(let i=0;i<BENSA_CITIES.length;i+=4){
+  const batch=await Promise.all(BENSA_CITIES.slice(i,i+4).map(slug=>getBensaCity(slug).catch(e=>{errors.push("Bensanhinta/"+slug+": "+e.message);return []})));
+  bensa.push(...batch);
+ }
  for(const group of bensa)for(const s of group)mergeStation(map,s);
  const stations=[...map.values()].filter(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lon));
  if(!stations.length)throw new Error("Yksikään hintalähde ei palauttanut asemia. "+errors.join("; "));
