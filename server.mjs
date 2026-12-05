@@ -49,6 +49,14 @@ function coords(city){
  const key=clean(city).toLocaleLowerCase("fi").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z]/g,"");
  const c=CITY_COORDS[key];return c?{lat:c[0],lon:c[1]}:null;
 }
+function inferCity(name,address,listedCity){
+ const text=clean(name+" "+address).toLocaleLowerCase("fi");
+ // Seinäjoen tunnistettavat kaupunginosat ja katuosoitteet ohittavat
+ // virheellisesti edellisestä taulukko-osiosta periytyneen paikkakunnan.
+ const seinajokiHints=["kasperi","kasperinviita","tapiolantie","hyllykallio","hyllykalliontie","tehtaantie","vapaudentie","verkatehtaankatu","kivistöntie","suupohjantie","rengastie","herr alankatu","päivölänkatu","pohjankaari","rov es","rov es".replace(/ /g,"")];
+ if(seinajokiHints.some(x=>text.includes(x.replace(/ /g,""))))return "Seinäjoki";
+ return listedCity;
+}
 function stationKey(s){
  return (clean(s.name)+"|"+clean(s.city)).toLocaleLowerCase("fi").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9|]/g,"");
 }
@@ -112,13 +120,13 @@ async function getBensaCity(slug){
  $("tr").each((_,tr)=>{
   const cells=$(tr).find("td").map((__,td)=>clean($(td).text())).get();
   if(cells.length<4)return;
-  const name=cells[0];if(!name||/asema/i.test(name))return;
+  let name=cells[0];if(!name||/asema/i.test(name))return;\n  const stationCity=inferCity(name,clean($(tr).text()),city);\n  const c=coords(stationCity);if(!c)return;
   const vals=cells.slice(1).map(price);
   const full=clean($(tr).text());
   const rel=full.match(/(\d+\s*(?:minuuttia|min|tuntia|h|päivää|pv|viikkoa)\s*sitten|eilen|tänään)/i);
   if(!vals.some(v=>v!=null))return;
   const dt=relativeDate(rel?.[0]);
-  out.push({name,city,...c,e10:vals[0]??null,e98:vals[1]??null,diesel:vals[2]??null,t95:dt,t98:dt,tdiesel:dt,source:"Bensanhinta.fi"});
+  out.push({name,city:stationCity,...c,e10:vals[0]??null,e98:vals[1]??null,diesel:vals[2]??null,t95:dt,t98:dt,tdiesel:dt,source:"Bensanhinta.fi"});
  });
  return out;
 }
