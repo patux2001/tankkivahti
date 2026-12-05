@@ -85,4 +85,6 @@ $("sortSelect").addEventListener("change",render);
 $("litres").addEventListener("input",e=>{$("litreValue").textContent=e.target.value;render();});
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
 loadPrices();
+// Pyydä sijaintilupa heti sovelluksen avautuessa; painike jää varavaihtoehdoksi.
+locate();
 setInterval(loadPrices,15*60*1000);
