@@ -81,17 +81,25 @@ async function getPoltto(map){
  let city="";
  const cityNames=["Alajärvi","Evijärvi","Ilmajoki","Jalasjärvi","Kauhajoki","Kauhava","Kuortane","Kurikka","Lappajärvi","Lapua","Seinäjoki","Vimpeli"];
  $("tr").each((_,tr)=>{
-  const cells=$(tr).find("td").map((__,td)=>clean($(td).text())).get();
+  const row=$(tr);
+  const cells=row.find("th,td").map((__,cell)=>clean($(cell).text())).get();
   const line=clean(cells.join(" "));
   if(!line)return;
-  const found=cityNames.find(n=>line.toLocaleLowerCase("fi")===n.toLocaleLowerCase("fi"));
+  // Paikkakuntaotsikot voivat olla taulukossa th- tai td-soluina,
+  // ja mukana voi olla ylimääräisiä tyhjiä tai muotoilutekstejä.
+  const headingText=clean(row.find("th,td").first().text());
+  const found=cityNames.find(n=>{
+   const escaped=n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+   return new RegExp("^"+escaped+"$", "i").test(headingText) ||
+          new RegExp("^"+escaped+"\\s*$","i").test(line);
+  });
   if(found){city=found;return;}
   if(/ei voimassa olevia hintatietoja/i.test(line))return;
-  const d=line.match(/(\d{1,2}\.\d{2}\.)/);
-  const nums=[...line.matchAll(/(?:^|\s)(\d[.,]\d{3})(?=\s|$)/g)].map(m=>price(m[1]));
+  const d=line.match(/(\\d{1,2}\\.\\d{2}\\.)/);
+  const nums=[...line.matchAll(/(?:^|\\s)(\\d[.,]\\d{3})(?=\\s|$)/g)].map(m=>price(m[1]));
   if(!city||!d||nums.length<3)return;
   const c=coords(city);if(!c)return;
-  const name=line.replace(d[0],"").replace(/(?:^|\s)\d[.,]\d{3}(?=\s|$)/g," ").replace(/\s+/g," ").trim();
+  const name=line.replace(d[0],"").replace(/(?:^|\\s)\\d[.,]\\d{3}(?=\\s|$)/g," ").replace(/\\s+/g," ").trim();
   if(!name)return;
   const dt=fiDate(d[0]);
   mergeStation(map,{name,city,...c,e10:nums[0],e98:nums[1],diesel:nums[2],t95:dt,t98:dt,tdiesel:dt,source:"Polttoaine.net"});
